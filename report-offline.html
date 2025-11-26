@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UX深潜报告 | 灰指甲治疗市场的隐性需求（离线版）</title>
+
+    <!-- 离线版本：不再使用外部 Tailwind / Google Fonts / marked / Gemini API -->
+    <!-- 需要本地放一个 echarts.min.js 与本文件同目录 -->
+    <script src="echarts.min.js"></script>
+
+    <style>
+        /* ===== 设计主题变量 ===== */
+        :root {
+            --bg-body: #F7F9FB;
+            --bg-card: #FFFFFF;
+            --text-primary: #333333;
+            --text-secondary: #64748B;
+            --primary-color: #0F4C75; /* Clinical Deep Blue */
+            --secondary-color: #3282B8; /* Trust Blue */
+            --accent-pain: #C0392B; /* Alert Red for Pain Points */
+            --accent-opportunity: #27AE60; /* Growth Green for Solutions */
+            --border-color: #E2E8F0;
+            --shadow-subtle: 0 2px 10px rgba(0, 0, 0, 0.03);
+            --shadow-hover: 0 10px 25px rgba(0, 0, 0, 0.06);
+            --gemini-purple: #8E44AD; /* AI Accent Color */
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                         "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+        }
+
+        .container-report {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* ===== 卡片组件 ===== */
+        .insight-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px 24px 28px;
+            box-shadow: var(--shadow-subtle);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .insight-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .insight-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--border-color);
+            transition: background 0.3s ease;
+        }
+
+        .insight-card.pain::before { background: var(--accent-pain); }
+        .insight-card.opp::before { background: var(--accent-opportunity); }
+        .insight-card.neutral::before { background: var(--primary-color); }
+        .insight-card.ai::before { background: var(--gemini-purple); }
+
+        /* ===== 标题排版 ===== */
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+            text-align: justify;
+        }
+
+        /* ===== 徽章 ===== */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-pain { background: #FEF2F2; color: var(--accent-pain); }
+        .badge-opp { background: #F0FDF4; color: var(--accent-opportunity); }
+        .badge-neutral { background: #F0F9FF; color: var(--primary-color); }
+        .badge-ai { background: #F3E5F5; color: var(--gemini-purple); }
+
+        /* ===== 图表容器 ===== */
+        .chart-container {
+            width: 100%;
+            height: 450px;
+            margin: 20px 0;
+            border-radius: 4px;
+            background: #fff;
+        }
+
+        /* ===== 引用文字 ===== */
+        .user-quote {
+            font-style: italic;
+            border-left: 3px solid #E2E8F0;
+            padding-left: 16px;
+            color: #718096;
+            margin: 16px 0;
+            font-size: 0.9rem;
+        }
+
+        /* ===== AI 区块样式（改为本地示例） ===== */
+        .ai-input-group {
+            margin-bottom: 20px;
+        }
+        .ai-btn {
+            background: linear-gradient(135deg, #8E44AD 0%, #9B59B6 100%);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .ai-btn:hover { opacity: 0.9; }
+        .ai-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .ai-result-box {
+            background: #FAFAFA;
+            border: 1px dashed #D1D5DB;
+            border-radius: 6px;
+            padding: 20px;
+            min-height: 60px;
+            margin-top: 20px;
+            font-size: 0.95rem;
+        }
+        .ai-result-box h4 { margin-top: 0; color: var(--gemini-purple); }
+
+        /* Spinner，仅作视觉效果保留 */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #8E44AD;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ===== 页脚 ===== */
+        footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        /* ====== 一些简化版的“Tailwind 风格”工具类（只覆盖当前页面需要的） ===== */
+        .mb-12 { margin-bottom: 3rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mt-8 { margin-top: 2rem; }
+        .mt-0 { margin-top: 0; }
+
+        .border-b { border-bottom: 1px solid #E5E7EB; }
+        .border-gray-200 { border-color: #E5E7EB; }
+
+        .text-xs { font-size: 0.75rem; }
+        .text-sm { font-size: 0.875rem; }
+        .text-3xl { font-size: 1.875rem; }
+
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .font-light { font-weight: 300; }
+
+        .text-gray-400 { color: #9CA3AF; }
+        .text-gray-500 { color: #6B7280; }
+        .text-gray-800 { color: #1F2933; }
+        .text-blue-900 { color: #1E3A8A; }
+        .text-purple-900 { color: #4C1D95; }
+        .text-red-800 { color: #991B1B; }
+        .text-purple-600 { color: #7C3AED; }
+
+        .bg-gray-100 { background-color: #F3F4F6; }
+        .bg-red-50 { background-color: #FEF2F2; }
+        .bg-purple-100 { background-color: #EDE9FE; }
+
+        .rounded { border-radius: 0.375rem; }
+        .rounded-full { border-radius: 9999px; }
+
+        .p-2 { padding: 0.5rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-4 { padding: 1rem; }
+
+        .w-full { width: 100%; }
+
+        .hidden { display: none; }
+
+        .flex { display: flex; }
+        .justify-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .items-end { align-items: flex-end; }
+        .items-start { align-items: flex-start; }
+
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .grid { display: grid; }
+        .grid-cols-1 { grid-template-columns: 1fr; }
+        .gap-6 { gap: 1.5rem; }
+        .gap-8 { gap: 2rem; }
+
+        /* 简单响应式：大屏两列 */
+        @media (min-width: 1024px) {
+            .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        .max-w-3xl { max-width: 48rem; }
+
+        .border { border: 1px solid #D1D5DB; }
+        .focus\:ring-2:focus { outline: 2px solid #A855F7; }
+        .focus\:ring-purple-500:focus { outline-color: #A855F7; }
+        .focus\:outline-none:focus { outline: none; }
+    </style>
+</head>
+<body>
+
+<div class="container-report">
+    <!-- Header -->
+    <header class="mb-12">
+        <div class="flex justify-between items-end border-b border-gray-200" style="padding-bottom:1.5rem;">
+            <div>
+                <div class="text-xs font-bold text-gray-400" style="text-transform:uppercase;letter-spacing:0.15em;margin-bottom:0.5rem;">
+                    Market Research / Nail Fungus Treatment
+                </div>
+                <h1>用户需求深潜与痛点机会报告</h1>
+                <p class="max-w-3xl mt-2 text-gray-500">
+                    基于亚马逊 Review 数据与搜索行为的深度 NLP 分析。透过 "Works fast" 与 "Burn my skin" 的表象，还原用户的真实焦虑与期待。
+                </p>
+            </div>
+            <div class="text-right" style="min-width:120px;">
+                <div class="text-3xl font-bold text-blue-900">4.18</div>
+                <div class="text-xs text-gray-400" style="text-transform:uppercase;">Category Avg Score</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Module 1: Pain Point Spectrum -->
+    <section class="mb-16">
+        <h2>01. 痛点图谱 (Pain Point Spectrum)</h2>
+        <div class="insight-card neutral mb-8">
+            <p>
+                我们对评论数据进行了语义聚类分析。结果显示，虽然“无效”是最大的显性抱怨，但
+                <strong>“体验性痛点”</strong>（如皮肤灼烧感、操作麻烦）是导致用户在起效前就放弃使用的核心原因。
+            </p>
+            <!-- ECharts TreeMap -->
+            <div id="painTreeChart" class="chart-container"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+                <div>
+                    <span class="badge badge-pain mb-2">Functional High-Risk</span>
+                    <h3 class="mt-0">"疗程漫长导致的信心崩塌"</h3>
+                    <p>
+                        用户并非不能接受长时间治疗，而是无法忍受<strong>“盲目坚持”</strong>。
+                        缺乏阶段性的正向反馈（Milestone Markers），让用户觉得在浪费时间。
+                    </p>
+                    <div class="user-quote">
+                        "Used for a month, no improvement. Maybe it takes longer, but I lost hope."
+                    </div>
+                </div>
+                <div>
+                    <span class="badge badge-pain mb-2">Experiential Critical</span>
+                    <h3 class="mt-0">"治疗变成了一种折磨"</h3>
+                    <p>
+                        数据中大量提及 "Burn my skin" 和 "Irritation"。
+                        强效成分虽然杀菌，但破坏了周围健康皮肤屏障，导致用户因痛停用。
+                    </p>
+                    <div class="user-quote">
+                        "Burn my skin... made my problem worse."
+                    </div>
+                </div>
+                <div>
+                    <span class="badge badge-pain mb-2">Social/Emotional</span>
+                    <h3 class="mt-0">"不仅仅是病，是羞耻"</h3>
+                    <p>
+                        评论中隐含的社交回避情绪强烈。用户不仅要治愈，更要<strong>“隐藏”</strong>。
+                        现有的褐色/黄色药水加重了指甲的“病态视觉”，与用户想遮盖的心理背道而驰。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Module 2: Scenario & JTBD -->
+    <section class="mb-16">
+        <h2>02. 场景化需求还原 (Scenario-based Reconstruction)</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Scene A -->
+            <div class="insight-card neutral">
+                <div class="flex justify-between items-start">
+                    <h3 class="mt-0">场景 A：早晨的“穿袜前焦虑”</h3>
+                    <div class="p-2 bg-gray-100 rounded-full">
+                        ⏱
+                    </div>
+                </div>
+                <p class="mt-4"><strong>Context:</strong> 用户需要在上班前完成治疗，穿上袜子和鞋子。</p>
+                <p>
+                    <strong>Obstacle:</strong> 多数药膏或油剂干燥极慢（"Stay wet/sticky"）。
+                    用户面临两难：要么等待 10 分钟迟到，要么穿上袜子擦掉药膏，导致治疗失效且弄脏衣物。
+                </p>
+                <div class="mt-4 bg-red-50 p-4 rounded" style="border:1px solid #FCA5A5;">
+                    <span class="text-xs font-bold text-red-800" style="text-transform:uppercase;">Hidden Need</span>
+                    <p class="text-sm text-red-800" style="margin:0;margin-top:0.25rem;">
+                        需要“秒干”或“成膜”技术，而非单纯的渗透油。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Scene B -->
+            <div class="insight-card neutral">
+                <div class="flex justify-between items-start">
+                    <h3 class="mt-0">场景 B：夏季/公共场合的“暴露恐惧”</h3>
+                    <div class="p-2 bg-gray-100 rounded-full">
+                        👀
+                    </div>
+                </div>
+                <p class="mt-4"><strong>Context:</strong> 瑜伽课、沙滩、穿凉鞋。指甲发黄、增厚、变形。</p>
+                <p>
+                    <strong>Obstacle:</strong> 医生建议“保持通风，不要涂指甲油”，但用户心理上无法接受展示病甲。
+                    传统治疗液通常有颜色或气味，进一步暴露了“我在治疗灰指甲”的事实。
+                </p>
+                <div class="mt-4 bg-red-50 p-4 rounded" style="border:1px solid #FCA5A5;">
+                    <span class="text-xs font-bold text-red-800" style="text-transform:uppercase;">Hidden Need</span>
+                    <p class="text-sm text-red-800" style="margin:0;margin-top:0.25rem;">
+                        需要一种既能美化遮瑕（Cosmetic），又能透气治疗（Medical）的混合形态产品。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contradiction Analysis -->
+        <div class="mt-8 insight-card pain">
+            <h3 class="mt-0 text-red-800">核心矛盾对立分析 (The Contradiction)</h3>
+            <div class="flex flex-col md:flex-row justify-between items-center mt-6 gap-6 text-center">
+                <div class="w-full">
+                    <div class="font-bold text-gray-800 mb-2">强效杀菌 (Potency)</div>
+                    <p class="text-xs text-gray-500">用户想要“立竿见影”，特别是针对顽固真菌。</p>
+                </div>
+                <div class="text-3xl text-gray-400 font-light">VS</div>
+                <div class="w-full">
+                    <div class="font-bold text-gray-800 mb-2">温和护肤 (Gentleness)</div>
+                    <p class="text-xs text-gray-500">Review 中高频出现的 "Burn" 显示现有强效产品腐蚀性太强。</p>
+                </div>
+            </div>
+            <div class="mt-6" style="padding-top:1.5rem;border-top:1px solid #E5E7EB;">
+                <p class="text-sm text-center">
+                    <strong>平衡点洞察：</strong>
+                    市场缺乏<strong>“精准投递”</strong>机制。目前的液体是弥散性的，很容易流到甲周皮肤。
+                    如果能将高浓度药剂限制在甲板（Nail Plate）上，而隔离甲周皮肤（Cuticle），就能解决矛盾。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Module 3: Opportunity Gap -->
+    <section class="mb-16">
+        <h2>03. 创新机会缺口 (The Opportunity Gap)</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Opportunity 1 -->
+            <div class="insight-card opp">
+                <span class="badge badge-opp mb-4">Product Innovation</span>
+                <h3 class="mt-0">1. "The Concealer Cure" (美甲级治疗笔)</h3>
+                <p><strong>Concept:</strong> 含有抗真菌成分的微透气指甲遮瑕液。甚至可以是类似“底油”的形态，允许后续叠加指甲油。</p>
+                <p><strong>Why:</strong> 解决了“治疗期间不敢见人”的痛点。将心理门槛降到最低，提高依从性。</p>
+            </div>
+            <!-- Opportunity 2 -->
+            <div class="insight-card opp">
+                <span class="badge badge-opp mb-4">Delivery System</span>
+                <h3 class="mt-0">2. "Precision Patch" (缓释凝胶贴)</h3>
+                <p><strong>Concept:</strong> 类似痘痘贴的逻辑。裁剪好的凝胶贴片，仅覆盖病甲，不接触皮肤。物理封包促进渗透，防止药液挥发。</p>
+                <p><strong>Why:</strong> 彻底解决 "Burn my skin" 和 "Sticky mess" 问题。夜间使用，早晨撕掉。</p>
+            </div>
+            <!-- Opportunity 3 -->
+            <div class="insight-card opp">
+                <span class="badge badge-opp mb-4">Service Design</span>
+                <h3 class="mt-0">3. "Visual Tracker Kit" (可视化追踪套组)</h3>
+                <p><strong>Concept:</strong> 随产品附赠“显色刮板”或对照卡。当刮下的指甲屑从某种颜色变回白色时，代表真菌活性降低。</p>
+                <p><strong>Why:</strong> 解决“不知道有没有效”的焦虑，提供即时反馈，防止中途弃用。</p>
+            </div>
+        </div>
+
+        <!-- Opportunity Matrix Chart -->
+        <div class="insight-card neutral">
+            <h3 class="mt-0 mb-4">价值评估矩阵 (Impact vs. Effort)</h3>
+            <div id="oppChart" class="chart-container" style="height: 400px;"></div>
+        </div>
+    </section>
+
+    <!-- Module 4: “AI”区块（本地示例交互） -->
+    <section>
+        <h2>
+            04. Gemini Intelligence Hub
+            <span class="ml-2 text-xs font-normal text-purple-600 bg-purple-100"
+                  style="padding:2px 6px;border-radius:4px;">
+                离线演示版（示例输出）
+            </span>
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Feature 1: Review Decoder -->
+            <div class="insight-card ai">
+                <span class="badge badge-ai mb-4">Review Sentiment Decoder</span>
+                <h3 class="mt-0 text-purple-900">💬 实时评论情感解码器（示例）</h3>
+                <p>粘贴一条亚马逊评论，本地将基于本报告的框架（功能/体验/情感），给出一个示范式分析输出（不调用外部 API）。</p>
+
+                <div class="ai-input-group">
+                    <textarea id="reviewInput" rows="4"
+                              class="w-full p-3 border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm"
+                              placeholder="例如：It works but burns my skin so bad I stopped using it..."></textarea>
+                </div>
+                <button onclick="mockAnalyzeReview()" id="btnAnalyze" class="ai-btn w-full">
+                    ✨ Decode Hidden Needs (Demo)
+                </button>
+
+                <div id="reviewResult" class="ai-result-box hidden">
+                    <!-- 输出内容在 JS 中填充 -->
+                </div>
+            </div>
+
+            <!-- Feature 2: Strategy Generator -->
+            <div class="insight-card ai">
+                <span class="badge badge-ai mb-4">Targeted Concept Generator</span>
+                <h3 class="mt-0 text-purple-900">💡 差异化概念生成器（示例）</h3>
+                <p>输入特定目标用户群体，本地生成一个基于“机会缺口”的示范式产品概念结构，方便你继续在真正的 LLM 中拓展。</p>
+
+                <div class="ai-input-group">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Target Audience Segment:</label>
+                    <input type="text" id="targetAudience"
+                           class="w-full p-3 border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm"
+                           placeholder="例如：Busy Office Workers, Summer Beach Goers, Seniors...">
+                </div>
+                <button onclick="mockGenerateConcept()" id="btnGenerate" class="ai-btn w-full">
+                    ✨ Brainstorm Concept (Demo)
+                </button>
+
+                <div id="conceptResult" class="ai-result-box hidden">
+                    <!-- 输出内容在 JS 中填充 -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 Market Research Internal Report. Data Source: Amazon US Reviews & SellerSprite Analytics.</p>
+        <p>当前为 <strong>离线演示版</strong>，所有“AI”结果为示范模板，可复制到 Gemini / ChatGPT 中继续深挖。</p>
+    </footer>
+</div>
+
+<!-- ========== 图表脚本：沿用原来的 ECharts 逻辑 ========== -->
+<script>
+    // --- Chart 1: Pain Point TreeMap ---
+    const painTreeChart = echarts.init(document.getElementById('painTreeChart'));
+    const painTreeOption = {
+        title: {
+            text: '用户负面反馈聚类热力图',
+            subtext: '面积=提及频率 | 颜色深浅=情绪负面程度',
+            left: 'center',
+            textStyle: { fontFamily: 'Inter', fontWeight: 600 }
+        },
+        tooltip: {
+            formatter: function (info) {
+                var value = info.value;
+                var treePathInfo = info.treePathInfo;
+                var treePath = [];
+                for (var i = 1; i < treePathInfo.length; i++) {
+                    treePath.push(treePathInfo[i].name);
+                }
+                return [
+                    '<div class="font-sans">',
+                    '<strong>' + treePath.join('/') + '</strong>',
+                    '<br/>Mention Frequency: ' + value,
+                    '</div>'
+                ].join('');
+            }
+        },
+        series: [
+            {
+                type: 'treemap',
+                width: '90%',
+                height: '85%',
+                top: 50,
+                roam: false,
+                nodeClick: false,
+                breadcrumb: { show: false },
+                label: {
+                    show: true,
+                    formatter: '{b}\n{c}',
+                    fontSize: 14
+                },
+                itemStyle: {
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                    gapWidth: 2
+                },
+                data: [
+                    {
+                        name: 'Functional (功能性)',
+                        itemStyle: { color: '#64748B' },
+                        children: [
+                            { name: 'Ineffective (无效)', value: 45, itemStyle: { color: '#94A3B8' } },
+                            { name: 'Too Slow (见效慢)', value: 25, itemStyle: { color: '#CBD5E1' } },
+                            { name: 'Relapse (复发)', value: 15, itemStyle: { color: '#E2E8F0' } }
+                        ]
+                    },
+                    {
+                        name: 'Experiential (体验性)',
+                        itemStyle: { color: '#C0392B' },
+                        children: [
+                            { name: 'Burning/Pain (灼烧感)', value: 38, itemStyle: { color: '#E74C3C' } },
+                            { name: 'Messy/Greasy (油腻)', value: 22, itemStyle: { color: '#EC7063' } },
+                            { name: 'Smell (异味)', value: 18, itemStyle: { color: '#F1948A' } },
+                            { name: 'Applicator Issue (刷头难用)', value: 12, itemStyle: { color: '#F5B7B1' } }
+                        ]
+                    },
+                    {
+                        name: 'Emotional (情感性)',
+                        itemStyle: { color: '#D68910' },
+                        children: [
+                            { name: 'Skepticism (怀疑是骗局)', value: 20, itemStyle: { color: '#F39C12' } },
+                            { name: 'Embarrassment (羞耻/难遮盖)', value: 15, itemStyle: { color: '#F8C471' } }
+                        ]
+                    }
+                ]
+            }
+        ]
+    };
+    painTreeChart.setOption(painTreeOption);
+
+    // --- Chart 2: Opportunity Matrix (Scatter) ---
+    const oppChart = echarts.init(document.getElementById('oppChart'));
+    const oppOption = {
+        grid: { top: 40, right: 50, bottom: 40, left: 50 },
+        title: {
+            text: '机会点评估：实现难度 vs 市场潜力',
+            left: 'center',
+            textStyle: { fontSize: 14, fontWeight: 'normal', color: '#666' }
+        },
+        xAxis: {
+            name: 'Implementation Difficulty (R&D Cost)',
+            nameLocation: 'middle',
+            nameGap: 25,
+            type: 'value',
+            min: 0,
+            max: 10,
+            splitLine: { lineStyle: { type: 'dashed' } }
+        },
+        yAxis: {
+            name: 'Market Potential (Pain Relief)',
+            nameLocation: 'middle',
+            nameGap: 30,
+            type: 'value',
+            min: 0,
+            max: 10,
+            splitLine: { lineStyle: { type: 'dashed' } }
+        },
+        series: [{
+            symbolSize: 60,
+            data: [
+                [3, 8, 'Better Applicator\n(Pen Design)', '#3282B8'],
+                [6, 9, 'Concealer Cure\n(Cosmetic Hybrid)', '#27AE60'],
+                [7, 8.5, 'Precision Patch\n(Gel Strip)', '#27AE60'],
+                [8, 7, 'UV Light Therapy\n(Device)', '#95A5A6'],
+                [2, 6, 'Clear Formula\n(No Stain)', '#3282B8'],
+                [5, 8, 'Visual Tracker\n(Service Kit)', '#F39C12']
+            ],
+            type: 'scatter',
+            itemStyle: {
+                color: function(params) { return params.data[3]; },
+                shadowBlur: 10,
+                shadowColor: 'rgba(0,0,0,0.2)'
+            },
+            label: {
+                show: true,
+                formatter: function(param) { return param.data[2]; },
+                position: 'top',
+                fontSize: 11,
+                fontWeight: 'bold',
+                color: '#333'
+            }
+        }]
+    };
+    oppChart.setOption(oppOption);
+
+    // 自适应
+    window.addEventListener('resize', () => {
+        painTreeChart.resize();
+        oppChart.resize();
+    });
+</script>
+
+<!-- ========== 本地示范版 “AI” 逻辑（不联网） ========== -->
+<script>
+    function mockAnalyzeReview() {
+        const input = document.getElementById('reviewInput').value.trim();
+        const box = document.getElementById('reviewResult');
+        box.classList.remove('hidden');
+
+        if (!input) {
+            box.innerHTML = '<span style="color:#EF4444;">请先粘贴一条评论。</span>';
+            return;
+        }
+
+        // 简单规则：看有没有 burn / pain / slow / scam 等关键词
+        const lower = input.toLowerCase();
+        let sentiment = 5;
+        let category = 'Functional';
+        let hidden = '希望产品在合理时间内有清晰的疗效反馈。';
+        let action = '在包装和说明书中明确典型疗程进度，并提供阶段性可视化对照示例。';
+
+        if (lower.includes('burn') || lower.includes('irritation') || lower.includes('pain')) {
+            sentiment = 3;
+            category = 'Experiential (体验性：灼烧/刺激/不适)';
+            hidden = '希望在不牺牲疗效的前提下，减少灼烧与刺激感，尤其是对周围皮肤的伤害。';
+            action = '考虑采用更精准的投递形态（如笔头/贴片），并降低对甲周皮肤的接触与腐蚀性。';
+        } else if (lower.includes('does not work') || lower.includes('no results') || lower.includes('ineffective')) {
+            sentiment = 2;
+            category = 'Functional (功能性：无效/见效慢)';
+            hidden = '希望确认自己没有在浪费时间和金钱，需要更快或更可见的疗效信号。';
+            action = '在配方和使用建议中引入「阶段性里程碑」，并优化有效成分浓度与使用频次。';
+        } else if (lower.includes('smell') || lower.includes('stinky')) {
+            sentiment = 4;
+            category = 'Experiential (体验性：气味/形象负担)';
+            hidden = '希望治疗过程更加隐蔽，不被他人闻到或注意到。';
+            action = '开发低气味或无香版本，并在文案中强调「discreet / 无尴尬气味」。';
+        }
+
+        box.innerHTML = `
+            <h4>🧠 示例分析结果（本地规则引擎）</h4>
+            <p><strong>1. Sentiment Score：</strong> ${sentiment} / 10</p>
+            <p><strong>2. Primary Pain Point Category：</strong> ${category}</p>
+            <p><strong>3. Hidden Need：</strong> ${hidden}</p>
+            <p><strong>4. Actionable Insight：</strong> ${action}</p>
+            <p style="font-size:0.8rem;color:#6B7280;margin-top:1rem;">
+                提示：这是一个离线示范逻辑，你可以把该评论复制到 Gemini / ChatGPT 中，使用同样的分析框架获得更细致的洞察。
+            </p>
+        `;
+    }
+
+    function mockGenerateConcept() {
+        const input = document.getElementById('targetAudience').value.trim();
+        const box = document.getElementById('conceptResult');
+        box.classList.remove('hidden');
+
+        if (!input) {
+            box.innerHTML = '<span style="color:#EF4444;">请先输入一个目标人群描述。</span>';
+            return;
+        }
+
+        // 简单把目标人群塞进模板
+        box.innerHTML = `
+            <h4>💡 示例概念蓝本</h4>
+            <p><strong>1. Product Name：</strong> ClearStep ${input.replace(/[^a-zA-Z0-9\s]/g, '') || 'Pro'} Cure Pen</p>
+            <p><strong>2. The "Hook" (Tagline)：</strong><br>
+               「一支笔，让 ${input} 在治疗灰指甲的同时，保留体面与行动力。」</p>
+            <p><strong>3. Key Feature：</strong><br>
+               采用 <em>Precision Film-Coat</em> 精准成膜技术，只覆盖病甲表面，高浓度抗真菌成分缓释渗透，
+               同时形成微透气遮瑕膜，不沾袜子、不弄脏床单，适合 ${input} 在通勤/办公室/公共场合随时使用。</p>
+            <p><strong>4. Why it Wins：</strong><br>
+               相比传统黄色药水，这一方案将「Potency vs. Gentleness」和平衡，
+               又兼顾「Medical vs. Cosmetic」诉求，让 ${input} 不再需要在「要脸」和「要治疗」之间做选择。</p>
+            <p style="font-size:0.8rem;color:#6B7280;margin-top:1rem;">
+                提示：这是一个离线模板，你可以把该段输出复制到 Gemini / ChatGPT 中，继续要求它生成完整配方、
+                亚马逊 Listing 文案与 A+ 内容。
+            </p>
+        `;
+    }
+</script>
+
+</body>
+</html>
